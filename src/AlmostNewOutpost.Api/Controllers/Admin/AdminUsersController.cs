@@ -137,6 +137,48 @@ namespace AlmostNewOutpost.Api.Controllers.Admin
             return Ok(await FindUserAsync(id));
         }
 
+        [HttpPost("{id:int}/archive")]
+        public async Task<IActionResult> Archive(int id)
+        {
+            UserOperationStatus status = await _userService.ArchiveAsync(id);
+
+            switch (status)
+            {
+                case UserOperationStatus.Success:
+                    return NoContent();
+                case UserOperationStatus.NotFound:
+                    return Problem(title: "User not found.",
+                        statusCode: StatusCodes.Status404NotFound);
+                case UserOperationStatus.AlreadyArchived:
+                    return Problem(title: "This user is already archived.",
+                        statusCode: StatusCodes.Status409Conflict);
+                default:
+                    return Problem(title: "Something went wrong.",
+                        statusCode: StatusCodes.Status500InternalServerError);
+            }
+        }
+
+        [HttpPost("{id:int}/restore")]
+        public async Task<IActionResult> Restore(int id)
+        {
+            UserOperationStatus status = await _userService.RestoreAsync(id);
+
+            switch (status)
+            {
+                case UserOperationStatus.Success:
+                    return NoContent();
+                case UserOperationStatus.NotFound:
+                    return Problem(title: "User not found.",
+                        statusCode: StatusCodes.Status404NotFound);
+                case UserOperationStatus.AlreadyArchived:
+                    return Problem(title: "This user is not archived.",
+                        statusCode: StatusCodes.Status409Conflict);
+                default:
+                    return Problem(title: "Something went wrong.",
+                        statusCode: StatusCodes.Status500InternalServerError);
+            }
+        }
+
         private async Task<AdminUserDto?> FindUserAsync(int id)
         {
             AdminUserDto? adminUser = await (
