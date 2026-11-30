@@ -4,7 +4,7 @@ using AlmostNewOutpost.Api.Repositories;
 
 namespace AlmostNewOutpost.Api.Services
 {
-    public class UserService
+    public class UserService : IUserService
     {
         private readonly IUserAdminRepository _users;
         public UserService(IUserAdminRepository users)
@@ -56,6 +56,10 @@ namespace AlmostNewOutpost.Api.Services
             await _users.SaveChangesAsync();
 
             return UserOperationStatus.Success;
+        }
+        public Task<AdminUserDto?> GetByIdAsync(int id)
+        {
+            return _users.GetByIdAsync(id);
         }
     }
 }
