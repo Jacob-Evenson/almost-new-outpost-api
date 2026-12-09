@@ -1,4 +1,5 @@
 ﻿using AlmostNewOutpost.Api.Data;
+using AlmostNewOutpost.Api.Models.Entities;
 using AlmostNewOutpost.Api.Models.Responses;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,12 @@ namespace AlmostNewOutpost.Api.Repositories
                 .ToListAsync();
 
             
+        }
+        public async Task<Role?> GetByIdAsync(int id)
+        {
+            return await _db.Roles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(role => role.RoleId == id);
         }
     }
 }

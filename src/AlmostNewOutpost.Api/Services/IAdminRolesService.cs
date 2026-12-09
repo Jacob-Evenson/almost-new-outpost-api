@@ -1,9 +1,10 @@
 ﻿using AlmostNewOutpost.Api.Models.Responses;
 
-namespace AlmostNewOutpost.Api.Services
+namespace AlmostNewOutpost.Api.Services;
+
+public interface IAdminRolesService
 {
-    public interface IAdminRolesService
-    {
-        Task<List<RoleDto>> GetAll();
-    }
+    Task<List<RoleDto>> GetAllAsync();
+
+    Task<RoleDto?> GetByIdAsync(int id);
 }

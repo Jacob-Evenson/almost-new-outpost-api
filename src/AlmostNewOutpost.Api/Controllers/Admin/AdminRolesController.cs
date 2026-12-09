@@ -1,36 +1,43 @@
-﻿using AlmostNewOutpost.Api.Data;
-using AlmostNewOutpost.Api.Models.Responses;
+﻿using AlmostNewOutpost.Api.Models.Responses;
 using AlmostNewOutpost.Api.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace AlmostNewOutpost.Api.Controllers.Admin
+namespace AlmostNewOutpost.Api.Controllers.Admin;
+
+[ApiController]
+[Route("api/admin/roles")]
+public class AdminRolesController : ControllerBase
 {
-    // Attributes 
-    [ApiController]
-    [Route("api/admin/roles")]
+    private readonly IAdminRolesService _roles;
 
-    // Class and inheritance
-    public class AdminRolesController : ControllerBase
+    public AdminRolesController(IAdminRolesService roles)
     {
-        // Store instance of EF helper OutpostDbContext as private readonly
-        private readonly IAdminRolesService _roles;
-
-        // Contructor and assignment
-        public AdminRolesController(IAdminRolesService rolesService)
-        {
-           
-            _roles = rolesService;
-        }
-        [HttpGet]
-        public async Task<ActionResult<List<RoleDto>>> GetAll()
-        {
-            List<RoleDto> roles = await _roles.GetAll();
-            return Ok(roles);
-        }
+        _roles = roles;
     }
 
+    [HttpGet]
+    [ProducesResponseType<List<RoleDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<RoleDto>>> GetAllAsync()
+    {
+        List<RoleDto> roles = await _roles.GetAllAsync();
 
-
+        return Ok(roles);
     }
 
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<RoleDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RoleDto>> GetByIdAsync(int id)
+    {
+        RoleDto? role = await _roles.GetByIdAsync(id);
+
+        if (role == null)
+        {
+            return Problem(
+                title: "Role not found.",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        return Ok(role);
+    }
+}

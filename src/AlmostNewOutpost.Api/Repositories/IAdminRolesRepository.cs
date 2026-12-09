@@ -1,10 +1,10 @@
 ﻿using AlmostNewOutpost.Api.Models.Entities;
-using AlmostNewOutpost.Api.Models.Responses;
 
-namespace AlmostNewOutpost.Api.Repositories
+namespace AlmostNewOutpost.Api.Repositories;
+
+public interface IAdminRolesRepository
 {
-    public interface IAdminRolesRepository
-    {
-        Task<List<RoleDto>> GetAll();
-    }
+    Task<List<Role>> GetAllAsync();
+
+    Task<Role?> GetByIdAsync(int id);
 }
