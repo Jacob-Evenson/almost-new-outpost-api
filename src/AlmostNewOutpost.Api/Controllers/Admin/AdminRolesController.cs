@@ -1,6 +1,8 @@
 ﻿using AlmostNewOutpost.Api.Models.Responses;
 using AlmostNewOutpost.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using AlmostNewOutpost.Api.Models.Constants;
+using Microsoft.AspNetCore.Authorization;
 
 namespace AlmostNewOutpost.Api.Controllers.Admin;
 
@@ -16,7 +18,6 @@ public class AdminRolesController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType<List<RoleDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<RoleDto>>> GetAllAsync()
     {
         List<RoleDto> roles = await _roles.GetAllAsync();
@@ -25,8 +26,6 @@ public class AdminRolesController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType<RoleDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RoleDto>> GetByIdAsync(int id)
     {
         RoleDto? role = await _roles.GetByIdAsync(id);
@@ -39,5 +38,19 @@ public class AdminRolesController : ControllerBase
         }
 
         return Ok(role);
+    }
+    [HttpGet("{id:int}/users")]
+    public async Task<ActionResult<List<AdminUserDto>>> GetUsersAsync(int id)
+    {
+        List<AdminUserDto>? users = await _roles.GetUsersAsync(id);
+
+        if (users == null)
+        {
+            return Problem(
+                title: "Role not found.",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        return Ok(users);
     }
 }

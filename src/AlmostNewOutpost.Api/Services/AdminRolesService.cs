@@ -40,4 +40,25 @@ public class AdminRolesService : IAdminRolesService
             RoleName = role.RoleName
         };
     }
+    public async Task<List<AdminUserDto>?> GetUsersAsync(int roleId)
+    {
+        Role? role = await _roles.GetByIdAsync(roleId);
+
+        if (role == null)
+        {
+            return null;
+        }
+
+        List<User> users =
+            await _roles.GetActiveUsersByRoleIdAsync(roleId);
+
+        return users.Select(user => new AdminUserDto
+        {
+            Id = user.UserId,
+            Username = user.Username,
+            RoleId = user.RoleId,
+            Role = role.RoleName,
+            ArchivedAtUtc = user.ArchivedAtUtc
+        }).ToList();
+    }
 }

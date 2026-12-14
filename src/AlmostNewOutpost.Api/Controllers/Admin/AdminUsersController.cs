@@ -51,90 +51,50 @@ namespace AlmostNewOutpost.Api.Controllers.Admin
         [HttpPost]
         public async Task<ActionResult<AdminUserDto>> Create(CreateUserRequest request)
         {
-            string username = request.Username.Trim();
-            bool usernameTaken = await _db.Users.AnyAsync(user => user.Username == username);
+            UserOperationResult result = await _userService.CreateAsync(request);
 
-            if (usernameTaken)
+            if (result is { Status: UserOperationStatus.Success, User: { } user })
             {
-                return Problem(title: "That username is already taken.", statusCode: StatusCodes.Status409Conflict);
+                return CreatedAtAction(nameof(GetById), new { id = user.Id }, user);
             }
 
-            // students write their own LINQ
-            bool roleExists = await _db.Roles.AnyAsync(role => role.RoleId == request.RoleId);
-            if (!roleExists)
+            return UserWriteProblem(result.Status);
+        }
+
+        private ActionResult UserWriteProblem(UserOperationStatus status)
+        {
+            switch (status)
             {
-                ModelState.AddModelError(nameof(CreateUserRequest.RoleId), "Choose a role that exists.");
-                return ValidationProblem(ModelState);
+                case UserOperationStatus.UsernameTaken:
+                    return Problem(title: "That username is already taken.",
+                        statusCode: StatusCodes.Status409Conflict);
+
+                case UserOperationStatus.InvalidRole:
+                    ModelState.AddModelError(nameof(CreateUserRequest.RoleId), "Choose a role that exists.");
+                    return ValidationProblem(ModelState);
+
+                case UserOperationStatus.NotFound:
+                    return Problem(title: "User not found.",
+                        statusCode: StatusCodes.Status404NotFound);
+
+                default:
+                    return Problem(title: "Something went wrong.",
+                        statusCode: StatusCodes.Status500InternalServerError);
             }
-
-            // Hash password for saving NOTE: Students need to reference user Entity
-            string passwordHash = _passwordHasher.HashPassword(new UserRow(), request.Password);
-            User user = new User
-            {
-                Username = username,
-                PasswordHash = passwordHash,
-                RoleId = request.RoleId!.Value
-            };
-
-            // queue change
-            _db.Users.Add(user);
-
-            try
-            {
-                // apply changes
-                await _db.SaveChangesAsync();
-            }
-            catch (DbUpdateException exception) when (DatabaseErrors.GetErrorNumber(exception) == DatabaseErrors.DuplicateKey)
-            {
-                return Problem(title: "That username is already taken.", statusCode: StatusCodes.Status409Conflict);
-            }
-
-            AdminUserDto? created = await _userService.GetByIdAsync(user.UserId);
-            return CreatedAtAction(nameof(GetById), new { id = user.UserId }, created);
         }
 
         [HttpPut("{id:int}")]
-        public async Task<ActionResult<AdminUserDto>> Update([FromRoute] int id, UpdateUserRequest request)
+        public async Task<ActionResult<AdminUserDto>> Update(
+    [FromRoute] int id, UpdateUserRequest request)
         {
-            User? user = await _db.Users.FindAsync(id);
-            if (user == null)
+            UserOperationResult result = await _userService.UpdateAsync(id, request);
+
+            if (result is { Status: UserOperationStatus.Success, User: { } user })
             {
-                return Problem(title: "User not found.", statusCode: StatusCodes.Status404NotFound);
+                return Ok(user);
             }
 
-            string username = request.Username.Trim();
-
-            // if taken and the user isn't the same user
-            bool usernameTaken = await _db.Users.AnyAsync(other => other.Username == username && other.UserId != id);
-
-            if (usernameTaken)
-            {
-                return Problem(title: "That username is already taken.", statusCode: StatusCodes.Status409Conflict);
-            }
-
-            // double check role
-            bool roleExists = await _db.Roles.AnyAsync(role => role.RoleId == request.RoleId);
-            if (!roleExists)
-            {
-                ModelState.AddModelError(nameof(UpdateUserRequest.RoleId), "Choose a role that exists.");
-                return ValidationProblem(ModelState);
-            }
-
-            // Add new data to a user entity
-            user.Username = username;
-            user.RoleId = request.RoleId!.Value;
-
-            try
-            {
-                // apply changes
-                await _db.SaveChangesAsync();
-            }
-            catch (DbUpdateException exception) when (DatabaseErrors.GetErrorNumber(exception) == DatabaseErrors.DuplicateKey)
-            {
-                return Problem(title: "That username is already taken.", statusCode: StatusCodes.Status409Conflict);
-            }
-
-            return Ok(await _userService.GetByIdAsync(id));
+            return UserWriteProblem(result.Status);
         }
 
         [HttpPost("{id:int}/archive")]

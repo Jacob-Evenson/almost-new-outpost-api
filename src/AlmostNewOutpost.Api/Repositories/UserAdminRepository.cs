@@ -57,5 +57,35 @@ namespace AlmostNewOutpost.Api.Repositories
         {
             await _db.SaveChangesAsync();
         }
+        public Task<bool> UsernameTakenAsync(string username, int? excludedUserId = null)
+        {
+            var matches = _db.Users.Where(user => user.Username == username);
+
+            if (excludedUserId.HasValue)
+            {
+                matches = matches.Where(user => user.UserId != excludedUserId.Value);
+            }
+
+            return matches.AnyAsync();
+        }
+
+        public void Add(User user)
+        {
+            _db.Users.Add(user);
+        }
+
+        public async Task<bool> TrySaveUserWriteAsync()
+        {
+            try
+            {
+                await SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException ex)
+                when (DatabaseErrors.GetErrorNumber(ex) == DatabaseErrors.DuplicateKey)
+            {
+                return false;
+            }
+        }
     }
 }
