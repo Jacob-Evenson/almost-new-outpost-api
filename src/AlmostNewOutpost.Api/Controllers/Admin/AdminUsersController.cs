@@ -27,10 +27,6 @@ namespace AlmostNewOutpost.Api.Controllers.Admin
             _userService = userService;
         }
 
-        int a = 5;
-        int b = 10;
-        int sum
-
         [HttpGet]
         public async Task<ActionResult<List<AdminUserDto>>> GetAll([FromQuery] bool includeArchived = false)
         {

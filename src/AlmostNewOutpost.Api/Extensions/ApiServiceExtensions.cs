@@ -37,6 +37,8 @@ public static class ApiServiceExtensions
         services.AddScoped<PurchaseService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAdminRolesService, AdminRolesService>();
+        services.AddScoped<LookupService>();
+
 
         return services;
     }
